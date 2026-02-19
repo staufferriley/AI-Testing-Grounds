@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flexible Diaphragm Analysis — {{ project_info.project_name }}</title>
+  <style>
+    /* ── Base ── */
+    body {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 11pt;
+      color: #1a1a1a;
+      margin: 0;
+      padding: 0;
+    }
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 30px 40px;
+    }
+
+    /* ── Print ── */
+    @media print {
+      .page-break { page-break-before: always; }
+      body { font-size: 10pt; }
+    }
+
+    /* ── Header ── */
+    .report-header {
+      border-bottom: 3px solid #2c5f8a;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    .report-header h1 {
+      font-size: 18pt;
+      color: #2c5f8a;
+      margin: 0 0 4px 0;
+    }
+    .report-header .subtitle {
+      font-size: 10pt;
+      color: #555;
+    }
+    .project-info-table {
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .project-info-table td {
+      padding: 2px 16px 2px 0;
+      font-size: 10pt;
+    }
+    .project-info-table .key {
+      font-weight: bold;
+      color: #2c5f8a;
+    }
+
+    /* ── Section headings ── */
+    h2 {
+      font-size: 13pt;
+      color: #2c5f8a;
+      border-bottom: 1px solid #c8dce8;
+      padding-bottom: 4px;
+      margin-top: 30px;
+    }
+    h3 {
+      font-size: 11pt;
+      color: #1a3a50;
+      margin-top: 20px;
+      margin-bottom: 6px;
+    }
+
+    /* ── Input summary box ── */
+    .input-box {
+      background: #f5f9fc;
+      border: 1px solid #c8dce8;
+      border-radius: 4px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+    }
+    .input-box table { border-collapse: collapse; width: 100%; }
+    .input-box td { padding: 3px 12px 3px 0; font-size: 10pt; }
+    .input-box .key { font-weight: bold; color: #2c5f8a; width: 220px; }
+
+    /* ── Data tables ── */
+    table.results {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 10px 0 18px 0;
+      font-size: 9.5pt;
+    }
+    table.results th {
+      background: #2c5f8a;
+      color: white;
+      padding: 6px 10px;
+      text-align: center;
+    }
+    table.results td {
+      border: 1px solid #c8dce8;
+      padding: 5px 10px;
+      text-align: right;
+    }
+    table.results td.label { text-align: left; font-weight: bold; }
+    table.results tr:nth-child(even) td { background: #f5f9fc; }
+    table.results tr:hover td { background: #e8f4f8; }
+
+    /* ── Figures ── */
+    .figure-row {
+      display: flex;
+      gap: 10px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+    .figure-row img {
+      flex: 1;
+      min-width: 220px;
+      max-width: 100%;
+      border: 1px solid #c8dce8;
+      border-radius: 3px;
+    }
+    .figure-full img {
+      width: 100%;
+      border: 1px solid #c8dce8;
+      border-radius: 3px;
+      margin: 10px 0;
+    }
+
+    /* ── Callout boxes ── */
+    .callout {
+      background: #fff8e1;
+      border-left: 4px solid #f9a825;
+      padding: 8px 14px;
+      margin: 12px 0;
+      font-size: 10pt;
+    }
+    .callout.info {
+      background: #e8f4f8;
+      border-left-color: #2c5f8a;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 40px;
+      padding-top: 12px;
+      border-top: 1px solid #c8dce8;
+      font-size: 9pt;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════════ -->
+  <div class="report-header">
+    <h1>Flexible Diaphragm Analysis</h1>
+    <div class="subtitle">Structural Engineering Calculation Report</div>
+    <table class="project-info-table">
+      <tr>
+        <td class="key">Project:</td>
+        <td>{{ project_info.project_name }}</td>
+        <td class="key" style="padding-left:40px;">Engineer:</td>
+        <td>{{ project_info.engineer }}</td>
+      </tr>
+      <tr>
+        <td class="key">Date:</td>
+        <td>{{ project_info.date }}</td>
+        <td class="key" style="padding-left:40px;">Code Reference:</td>
+        <td>{{ project_info.code_ref }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ══ 1. INPUT SUMMARY ════════════════════════════════════════════════ -->
+  <h2>1. Input Summary</h2>
+  <div class="input-box">
+    <table>
+      <tr>
+        <td class="key">Diaphragm Label:</td>
+        <td>{{ diaphragm.label }}</td>
+      </tr>
+      <tr>
+        <td class="key">Shape Type:</td>
+        <td>{{ shape_label }}</td>
+      </tr>
+      <tr>
+        <td class="key">Number of Sub-Diaphragms:</td>
+        <td>{{ diaphragm.sub_diaphragms | length }}</td>
+      </tr>
+      <tr>
+        <td class="key">Applied Lateral Load (w):</td>
+        <td>{{ load.w_display }}  ({{ "%.4f" | format(load.w_kips) }} klf)</td>
+      </tr>
+      <tr>
+        <td class="key">Load Direction:</td>
+        <td>{{ load.direction }}-axis</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- Sub-diaphragm geometry summary -->
+  <table class="results">
+    <thead>
+      <tr>
+        <th>Sub-Diaphragm</th>
+        <th>Span (ft)</th>
+        <th>Depth (ft)</th>
+        <th>Trib. Load (klf)</th>
+        <th>Re-entrant Dim. a (ft)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for sf in sub_figures %}
+      <tr>
+        <td class="label">{{ sf.result.label }}</td>
+        <td>{{ "%.1f" | format(sf.result.span) }}</td>
+        <td>{{ "%.1f" | format(sf.result.depth) }}</td>
+        <td>{{ "%.4f" | format(sf.result.w_tributary) }}</td>
+        <td>{% if sf.result.reentrant_corner_dimension > 0 %}{{ "%.1f" | format(sf.result.reentrant_corner_dimension) }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- ══ 2. DIAPHRAGM PLAN VIEW ══════════════════════════════════════════ -->
+  <h2>2. Diaphragm Plan</h2>
+  <div class="figure-full">
+    <img src="{{ img_geometry }}" alt="Diaphragm Plan View" />
+  </div>
+
+  <!-- ══ 3. ANALYSIS RESULTS (per sub) ══════════════════════════════════ -->
+  <h2>3. Analysis Results</h2>
+
+  <div class="callout info">
+    <strong>Method:</strong> Flexible diaphragm — simple beam analogy (Breyer, Design of Wood Structures, Ch. 9).
+    Load apportionment to sub-diaphragms by depth ratio. Re-entrant corner drag strut force: F = w · a.
+  </div>
+
+  {% for sf in sub_figures %}
+  <div class="{% if not loop.first %}page-break{% endif %}">
+    <h3>{{ sf.result.label }}</h3>
+
+    <table class="results">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Symbol</th>
+          <th>Value</th>
+          <th>Units</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="label">Span</td>
+          <td>L</td>
+          <td>{{ "%.1f" | format(sf.result.span) }}</td>
+          <td>ft</td>
+        </tr>
+        <tr>
+          <td class="label">Depth</td>
+          <td>b (or d)</td>
+          <td>{{ "%.1f" | format(sf.result.depth) }}</td>
+          <td>ft</td>
+        </tr>
+        <tr>
+          <td class="label">Tributary Uniform Load</td>
+          <td>w</td>
+          <td>{{ "%.4f" | format(sf.result.w_tributary) }}</td>
+          <td>klf</td>
+        </tr>
+        <tr>
+          <td class="label">Reaction — Left Wall</td>
+          <td>R<sub>L</sub></td>
+          <td>{{ "%.3f" | format(sf.result.R_left) }}</td>
+          <td>kips</td>
+        </tr>
+        <tr>
+          <td class="label">Reaction — Right Wall</td>
+          <td>R<sub>R</sub></td>
+          <td>{{ "%.3f" | format(sf.result.R_right) }}</td>
+          <td>kips</td>
+        </tr>
+        <tr>
+          <td class="label">Maximum Shear</td>
+          <td>V<sub>max</sub></td>
+          <td>{{ "%.3f" | format(sf.result.V_max) }}</td>
+          <td>kips</td>
+        </tr>
+        <tr>
+          <td class="label">Maximum Moment (midspan)</td>
+          <td>M<sub>max</sub></td>
+          <td>{{ "%.3f" | format(sf.result.M_max) }}</td>
+          <td>kip-ft</td>
+        </tr>
+        <tr>
+          <td class="label">Maximum Unit Shear (at support)</td>
+          <td>v<sub>max</sub> = V<sub>max</sub> / b</td>
+          <td>{{ "%.4f" | format(sf.result.v_max) }}  ({{ "%.0f" | format(sf.result.v_max * 1000) }} plf)</td>
+          <td>klf</td>
+        </tr>
+        <tr>
+          <td class="label">Chord Force (tension/compression)</td>
+          <td>T = C = M<sub>max</sub> / d</td>
+          <td>{{ "%.3f" | format(sf.result.chord) }}</td>
+          <td>kips</td>
+        </tr>
+        {% if sf.has_reentrant %}
+        <tr style="background:#fff8e1;">
+          <td class="label">Drag Strut Force (re-entrant corner)</td>
+          <td>F<sub>drag</sub> = w · a</td>
+          <td>{{ "%.3f" | format(sf.result.drag_strut) }}</td>
+          <td>kips</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <!-- Diagrams for this sub -->
+    <div class="figure-row">
+      <img src="{{ sf.img_shear }}" alt="Shear Diagram {{ sf.result.label }}" />
+      <img src="{{ sf.img_moment }}" alt="Moment Diagram {{ sf.result.label }}" />
+      <img src="{{ sf.img_unit_shear }}" alt="Unit Shear {{ sf.result.label }}" />
+    </div>
+
+    {% if sf.has_reentrant %}
+    <div class="callout">
+      <strong>Re-entrant Corner:</strong> Drag strut required at corner dimension
+      a = {{ "%.1f" | format(sf.result.reentrant_corner_dimension) }} ft.
+      Design drag strut for F<sub>drag</sub> = {{ "%.2f" | format(sf.result.drag_strut) }} kips.
+      (Ref: Breyer Ch. 9 / Irregular Structures)
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <!-- ══ 4. SHEAR WALL SCHEDULE ══════════════════════════════════════════ -->
+  <h2>4. Shear Wall Load Schedule</h2>
+
+  <div class="figure-full">
+    <img src="{{ img_wall_chart }}" alt="Shear Wall Load Distribution" />
+  </div>
+
+  <table class="results">
+    <thead>
+      <tr>
+        <th>Wall Label</th>
+        <th>Total Load (kips)</th>
+        <th>Wall Length (ft)</th>
+        <th>Unit Shear (klf)</th>
+        <th>Unit Shear (plf)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in wall_rows %}
+      <tr>
+        <td class="label">{{ row.label }}</td>
+        <td>{{ row.load }}</td>
+        <td>{{ row.length }}</td>
+        <td>{{ row.v_klf }}</td>
+        <td>{{ row.v_plf }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- ══ 5. ASSUMPTIONS & REFERENCES ════════════════════════════════════ -->
+  <h2>5. Assumptions &amp; References</h2>
+  <div class="input-box">
+    <ul style="margin:0; padding-left:18px; font-size:10pt; line-height:1.8;">
+      <li>Diaphragm is analyzed as <strong>flexible</strong> — load distributed to shear walls in proportion to tributary area (no torsional redistribution).</li>
+      <li>Simple beam analogy: diaphragm spans between shear walls as a horizontal beam. Reactions = wL/2 for uniform load.</li>
+      <li>Unit shear: v = V / b  (V = shear force at section, b = diaphragm depth perpendicular to load).</li>
+      <li>Chord forces: T = C = M<sub>max</sub> / d  (d = diaphragm depth perpendicular to load).</li>
+      <li>Drag strut force at re-entrant corner: F = w · a  (a = re-entrant corner dimension).</li>
+      <li>Load on sub-diaphragms apportioned by depth ratio: w<sub>sub</sub> = w · (b<sub>sub</sub> / b<sub>total</sub>).</li>
+    </ul>
+  </div>
+
+  <div class="input-box" style="margin-top:10px;">
+    <strong>References:</strong>
+    <ul style="margin:4px 0 0 0; padding-left:18px; font-size:10pt; line-height:1.8;">
+      <li>Breyer, D.E. et al. <em>Design of Wood Structures</em>, 8th Ed. McGraw-Hill. Chapter 9 — Horizontal Diaphragms.</li>
+      <li><em>Analysis of Irregular Shaped Structures: Diaphragms and Shear Walls</em> — Sub-diaphragm method, drag struts, re-entrant corners.</li>
+      <li>{{ project_info.code_ref }}</li>
+    </ul>
+  </div>
+
+  <!-- ══ FOOTER ══════════════════════════════════════════════════════════ -->
+  <div class="footer">
+    Generated by Flexible Diaphragm Analyzer &nbsp;|&nbsp;
+    {{ project_info.date }} &nbsp;|&nbsp;
+    {{ project_info.engineer }}
+    <br>
+    <em>This report is a computational aid. The engineer of record is responsible for verifying all inputs, assumptions, and results.</em>
+  </div>
+
+</div>
+</body>
+</html>
